@@ -1,0 +1,111 @@
+#+TITLE: Revision Directions
+#+DATE: 2026-12-07
+
+* Past submission
+
+| Venue                  | Paper | Overall scores           |
+|------------------------+-------+--------------------------|
+| ASPLOS '26 Spring      | #195  | 2, 3, 2, 2, 2 (of 4)     |
+| IEEE S&P '26           | #1101 | Weak Accept, Weak Reject |
+| USENIX Security '26 C2 | #1409 | 2, 3, 2, 2 (of 4)        |
+| USENIX Security '27 C1 | #1637 | 2, 3, 2, 3 (of 4)        |
+
+* Praise and criticism by topic
+
+** Strengths
+
+| Topic                  | Strength                                                                | ASPLOS '26 | S&P '26 | USENIX Sec '26 | USENIX Sec '27   |
+|------------------------+-------------------------------------------------------------------------+------------+---------+----------------+------------------|
+| T1. Problem            | S1. Important and understudied                                          | B, C       | A, B    | A, C, D, meta  | C, D, meta       |
+| T2. Taxonomy           | S2. Systematic breakdown of the runtime pipeline                        | B, C       |         | A, B, C, D     | A, B, C, D, meta |
+| T3. Runtime effect     | S3. Runtimes amplify leakage                                            | C          |         | A, B           | C, D             |
+| T4. Constant-time code | S4. Leakage from source-level constant-time code                        |            | A       |                | B, C, meta       |
+| T5. Attacks            | S5. End-to-end demonstrations across runtimes                           | A, D, E    |         | B, C           | A, B, C, D, meta |
+| T6. Method             | S6. Method to locate victim activity (fingerprint, spectral set search) | C, E       |         |                | B                |
+
+** Weaknesses
+
+| Weakness                                                       | ASPLOS '26       | S&P '26 | USENIX Sec '26 | USENIX Sec '27 |
+|----------------------------------------------------------------+------------------+---------+----------------+----------------|
+| C1. Extensively studied, or poorly motivated                   | A, C, D, E       |         |                |                |
+| C2. Experiments cover few of its classes                       | D                |         |                | B, D, meta     |
+| C3. Overall result is unsurprising                             | D                |         | C              | A, D, meta     |
+| C4. Runtime choice not representative (QuickJS niche)          |                  |         |                | C              |
+| C5. Only amplifies, does not create new leaks                  | C                | B       | A, B, C, D     | C, D, meta     |
+| C6. Not qualitatively different from native code               | A, B             | B       | D              |                |
+| C7. No leakage introduced by the JIT itself                    | C                |         |                | C              |
+| C8. Already known from library notes and compiler work         |                  |         |                | A, B, C        |
+| C9. Only one constant-time victim, and a weak one              |                  |         |                | C, meta        |
+| C10. Known techniques, no new primitive                        | A, C, D, E, meta | B       | C, D           | A, C           |
+| C11. Close to prior cache attacks (JavaScript or native)       | B, C, D, E, meta | B       | C              |                |
+| C12. Targets not realistic (rarely used RSA, toy victims)      | E                | A, B    | A              |                |
+| C13. Threat model not shown (browser, cloud, no shared memory) |                  | B       | A, B, D        | A, B, C, meta  |
+| C14. Fingerprint is known, or its value is unclear             | A, B, D          |         |                |                |
+| C15. Finding target cache sets in runtimes is skipped          |                  |         | A              | B              |
+| C16. Manual analysis, no general method                        | C                |         | C, D           |                |
+| C17. No defense or mitigation                                  |                  |         | A, B           | A              |
+
+* What reviewers asked for
+
+| Ask                                                                 | ASPLOS '26 | S&P '26 | USENIX Sec '26 | USENIX Sec '27 |
+|---------------------------------------------------------------------+------------+---------+----------------+----------------|
+| A1. Leakage the runtime introduces into realistic CT code           |            |         | B, C           | B, D, meta     |
+| A2. Break a runtime that claims constant-time (e.g. CT-Wasm)        |            |         |                | A              |
+| A3. Defense, such as runtime constant-time support                  |            |         | B              | A              |
+| A4. Validate each class of the taxonomy                             | D          |         |                | B, D, meta     |
+| A5. Argue why the runtime setting is qualitatively different        | A, B       | A, B    | D              |                |
+| A6. A general, automated method instead of manual analysis          |            |         | C, D           |                |
+| A7. JIT-specific leakage                                            | C          |         | meta           | C              |
+| A8. More runtimes and languages, and behavior across versions       |            |         |                | C              |
+| A9. Name the patterns that recur across runtimes, and validate them |            | A       |                | B, D           |
+| A10. Detailed comparison with prior attacks and compiler work       | B, E, meta | B       |                | B              |
+
+* Revision Directions
+
+| Item                                             | Scope             | Effort | Answers              | Value | Risk   |
+|--------------------------------------------------+-------------------+--------+----------------------+-------+--------|
+| D1. More real constant-time libraries            | Attack            | Medium | C9, C12, A1          |     5 | Medium |
+| D2. A PoC for every taxonomy class               | Attack            | Medium | C2, C5, C8, A1, A4   |     4 | Low    |
+| D3. Runtime-aware leakage analysis tool          | Analysis          | High   | C6, C10, C16, A5, A6 |     4 | Medium |
+| D4. Pass-by-pass study of JIT-introduced leakage | Analysis + Proof  | High   | C7, C8, A7           |     4 | High   |
+| D5. Quantify leakage over runs                   | Analysis + Theory | High   | C2, C10, A4          |     4 | High   |
+| D6. Cross-engine validation of the taxonomy      | Analysis          | Medium | C4, A8, A9           |     3 | Low    |
+| D7. Leakage at FFI and language boundaries       | Attack + Analysis | Low    | C5, C6, C8, A2, A5   |     3 | Medium |
+| D8. Attacks from a browser or the cloud          | Attack            | High   | C13, C15             |     2 | High   |
+| D9. Full runtime defense                         | Mitigation        | High   | C8, C17, A3          |     1 | High   |
+
+** D1. More real constant-time libraries
+- *Plan.* Analyze more constant-time libraries besides ~constant-time-js~, show their leaks, and build attacks where the leak is large enough.
+- *Effort medium, risk medium.* Not many libraries aim for constant-time. A real library may not leak, or may leak little.
+
+** D2. A PoC for every taxonomy class
+- *Plan.* One small cache attack per taxonomy class. For the runtime-introduced classes (representation, singleton, allocation), all PoCs run on one masked constant-time victim.
+- *Effort medium, risk low.* Several PoCs already exist. If a class leaks too little for an attack, we still report how much it leaks.
+
+** D3. Runtime-aware leakage analysis tool
+- *Plan.* Trace the runtime, remove noise not caused by the secret, map each leak to a runtime part and a source idiom, and quantify it.
+- *Effort high, risk medium.* Large build, and the tool's performance is a big issue.
+
+** D4. Pass-by-pass study of JIT-introduced leakage
+- *Plan.* Check every optimization pass of the JIT, not only the final code. Classify each pass as preserves constant-time, can break it (with the trigger), or never reached. Do this fully for V8 TurboFan, and at the idiom level for the other JITs (SpiderMonkey, JSC, LuaJIT, PyPy, PHP, HotSpot). If a pass breaks constant-time, quantify the leak.
+- *Effort high, risk high.* Huge effort, and current results point to no JIT-introduced leaks, so the likely result is "every reached pass preserves constant-time".
+
+** D5. Quantify leakage over runs
+- *Plan.* Measure how many secret bits an attacker learns after many runs, for GC events that depend on the heap history of past runs.
+- *Effort high, risk high.* Prior work (CacheQL, Microwalk-CI) may already cover part of it.
+
+** D6. Cross-engine validation of the taxonomy
+- *Plan.* Taxonomy classes against runtimes of several languages. JavaScript (V8, SpiderMonkey, JSC, QuickJS), Python (CPython), PHP (Zend engine), and Java (HotSpot JVM). No attacks, but manual analysis.
+- *Effort medium, risk low.* The JIT part is done for the JavaScript engines only. PHP and Java are new.
+
+** D7. Leakage at FFI and language boundaries
+- *Plan.* Show that a secret leaks when it crosses a boundary, such as JS to Wasm, JS to native built-ins, or Python to C extensions, even when each side is constant-time.
+- *Effort low, risk medium.* The CT-Wasm leak exists but is small, and other implementations may be safe.
+
+** D8. Attacks from a browser or the cloud
+- *Plan.* Port one attack per class to a browser attacker and to a serverless setting.
+- *Effort high, risk high.* Our earlier cloud test had too much noise. The difficulty in the browser is unclear.
+
+** D9. Full runtime defense
+- *Plan.* One design principle in one engine, such as "a secret value does not choose its own representation", with leak, overhead, and adoption results.
+- *Effort high, risk high.* Large engine changes, and a very different focus from the current paper.
